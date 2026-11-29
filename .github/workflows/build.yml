@@ -6,6 +6,27 @@ on:
   workflow_dispatch:
 
 jobs:
+  localized-apk:
+    if: github.ref == 'refs/heads/v0.3.0-localization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Format localized demo sources
+        run: ./gradlew --no-daemon spotlessApply
+      - name: Assemble original release demo
+        run: ./gradlew --no-daemon :example:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mochi-compose-v0.3.0-english-chinese-apk
+          path: example/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
