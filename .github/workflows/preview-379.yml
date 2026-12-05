@@ -15,9 +15,38 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      - name: Require permanent preview signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.GOO_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.GOO_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GOO_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.GOO_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Permanent signing key is not configured. Add the existing keystore and its credentials to repository Actions secrets. Temporary signing is intentionally disabled."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/mochi-preview.jks"
+          keytool -list -keystore "$RUNNER_TEMP/mochi-preview.jks" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" > /dev/null
+          {
+            echo "GOO_STORE_FILE=$RUNNER_TEMP/mochi-preview.jks"
+            echo "GOO_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "GOO_KEY_ALIAS=$KEY_ALIAS"
+            echo "GOO_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
       - run: ./gradlew --no-daemon spotlessApply :example:assembleRelease
+      - name: Verify APK signing certificate
+        run: |
+          set -euo pipefail
+          APK_SIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$APK_SIGNER"
+          for apk in example/build/outputs/apk/release/*.apk; do
+            "$APK_SIGNER" verify --print-certs "$apk"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: mochi-preview-0.1.384
+          name: mochi-preview-0.1.384-signed
           path: example/build/outputs/apk/release/*.apk
           if-no-files-found: error
