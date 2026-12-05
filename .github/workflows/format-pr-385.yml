@@ -19,8 +19,26 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - name: Apply repository formatter and verify
-        run: ./gradlew --no-daemon spotlessApply spotlessCheck
+      - name: Apply original Spotless rules without configuring Android modules
+        run: |
+          set -euo pipefail
+          trap 'git restore -- build.gradle.kts settings.gradle.kts' EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          build = Path("build.gradle.kts")
+          original = build.read_text()
+          start = original.index("spotless {")
+          end = original.index("\n}\n", start) + 3
+          header = original[:original.index("plugins {")]
+          build.write_text(header + "plugins { alias(libs.plugins.spotless) }\n\n" + original[start:end] + "\n")
+          settings = Path("settings.gradle.kts")
+          original_settings = settings.read_text()
+          settings.write_text(original_settings[:original_settings.index('include(":mochi-compose"')])
+          PY
+          ./gradlew --no-daemon :spotlessApply
+          ./gradlew --no-daemon :spotlessCheck
+          git restore -- build.gradle.kts settings.gradle.kts
+          trap - EXIT
       - name: Commit only expected Kotlin formatting changes
         run: |
           set -euo pipefail
