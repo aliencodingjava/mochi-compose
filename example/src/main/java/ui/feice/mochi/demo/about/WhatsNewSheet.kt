@@ -45,10 +45,10 @@ private val Examples = listOf(
 internal val whatsNewSearchSections = Examples.map { it.title } + listOf("开发者寄语", "应用接入指南", "Siri")
 
 @Composable
-internal fun WhatsNewSheet(state: MochiSheetState, onMarkSeen: () -> Unit = {}, onOpenDestination: (String) -> Unit) {
+internal fun WhatsNewSheet(state: MochiSheetState, onClose: () -> Unit = {}, onOpenDestination: (String) -> Unit) {
     var destination by remember { mutableStateOf<String?>(null) }
     MochiSheet(state, onDismiss = {
-        onMarkSeen()
+        onClose()
         val route = destination
         destination = null
         if (route != null) onOpenDestination(route)
