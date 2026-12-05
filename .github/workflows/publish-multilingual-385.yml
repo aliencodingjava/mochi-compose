@@ -1,0 +1,38 @@
+name: Publish signed multilingual 385
+on:
+  push:
+    branches: [preview-379]
+    paths: ['.github/workflows/publish-multilingual-385.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mochi-preview-0.1.385-signed
+          run-id: 47555617726
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Publish exact verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_SIGNER_SHA256: ${{ secrets.GOO_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find apk -type f -name '*.apk')
+          test "${#files[@]}" -eq 1
+          APK_SIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          report="$("$APK_SIGNER" verify --print-certs "${files[0]}")"
+          expected="$(printf '%s' "$EXPECTED_SIGNER_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          mapfile -t digests < <(printf '%s\n' "$report" | sed -nE 's/^[[:space:]]*((V[0-9]+[[:space:]]+)?Signer( #[0-9]+)?:?[[:space:]]+)certificate SHA-256 digest:[[:space:]]*([0-9a-fA-F:]+)[[:space:]]*$/\4/p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | sort -u)
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          test "${#digests[@]}" -eq 1
+          test "${digests[0]}" = "$expected"
+          cp "${files[0]}" Mochi-v0.1.385.apk
+          zip -j Mochi-v0.1.385.zip Mochi-v0.1.385.apk
+          gh release create v0.1.385 Mochi-v0.1.385.apk Mochi-v0.1.385.zip --target e76f96e58dc0501d1d856473b9e19d3f8485a23c --title "Mochi Compose — Multilingual Edition 0.1.385" --prerelease --notes-file MULTILINGUAL-EDITION-385.md
