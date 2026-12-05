@@ -6,6 +6,11 @@ package ui.feice.mochi.demo.pages
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import ui.feice.mochi.anim.mochiReduceMotion
+import kotlin.math.sin
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -415,7 +420,7 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
                 tileColor = MochiDefaults.groupedContainer(),
                 tileShape = SheetTileShape,
             ) {
-                if (vector != null) MochiMorphIcon(vector, tint = cs.onSurface, size = 76.dp)
+                if (motionKind(name) != null) MotionPreview(name, StyleValues[style], cs.onSurface) else if (vector != null) MochiMorphIcon(vector, tint = cs.onSurface, size = 76.dp)
             }
             MochiSegmentedControl(style, { style = it }, StyleNames, Modifier.fillMaxWidth())
             if (info != null) {
@@ -430,6 +435,12 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
                     style = ts.subhead,
                     color = cs.onSurfaceVariant,
                 )
+            }
+            if (motionKind(name) != null) {
+                Text(tr("动态图标预览", "Animated icon preview", "Vista previa animada"))
+                Code("implementation(\"io.github.feice11:mochi-icons:0.3.0\")")
+                Code(motionSample(name))
+                MochiButton({ onCopy(motionSample(name)) }, Modifier.fillMaxWidth()) { Text(tr("复制代码")) }
             }
             Code(code)
             MochiButton({ onCopy(code) }, Modifier.fillMaxWidth()) { Text(tr("复制代码")) }
@@ -511,7 +522,8 @@ private enum class IconCategory(val titleKey: String, val matches: (MochiIconInf
         Regex("^(sunny|moon|cloud|rainy|snow|thunderstorm|partly|umbrella|thermometer|water|flame|leaf|earth|planet|flower|rose)"),
     ),
     Brands("品牌", Regex("^logo-")),
-    Animated("动态图标", { it.supportsStyleMorph }),
+    Animated("动态图标", { motionKind(it.name) != null }),
+    Variants("描边 / 实心", { it.supportsStyleMorph }),
     ;
 
     constructor(titleKey: String, pattern: Regex) : this(titleKey, { pattern.containsMatchIn(it.name) })
@@ -529,3 +541,50 @@ private val TileSize = 56.dp
 private val IconTileShape = MochiRoundedRectangle(16.dp)
 private val TryItTileShape = MochiRoundedRectangle(36.dp)
 private val SheetTileShape = MochiRoundedRectangle(32.dp)
+
+// Demo-owned motion examples. Ionicons themselves are static vectors.
+private fun motionKind(name: String): String? = when (name) {
+    "water", "rainy", "snow", "cloud-download", "download", "arrow-down" -> "fall"
+    "sync", "refresh", "reload", "sunny", "aperture", "settings", "cog", "disc" -> "spin"
+    "heart", "pulse", "volume-high", "wifi", "radio", "notifications", "flame" -> "pulse"
+    else -> null
+}
+
+@Composable
+private fun MotionPreview(name: String, style: MochiIconStyle, tint: Color) {
+    val phase = remember(name) { Animatable(0f) }
+    val reduced = mochiReduceMotion()
+    LaunchedEffect(name, reduced) {
+        phase.snapTo(0f)
+        if (!reduced) {
+            while (true) {
+                phase.animateTo(1f, tween(1600, easing = LinearEasing))
+                phase.snapTo(0f)
+            }
+        }
+    }
+    MochiIonicon(name, Modifier.graphicsLayer {
+        val p = phase.value
+        val wave = sin(p * 6.2831855f)
+        when (motionKind(name)) {
+            "fall" -> translationY = wave * 7.dp.toPx()
+            "spin" -> rotationZ = p * 360f
+            "pulse" -> { scaleX = 1f + 0.12f * wave; scaleY = scaleX }
+        }
+    }, style = style, tint = tint, size = 76.dp)
+}
+
+private fun motionSample(name: String): String = """
+    // Add mochi-icons and import androidx.compose.animation.core.*
+    // Import androidx.compose.runtime.*, androidx.compose.ui.Modifier,
+    // androidx.compose.ui.graphics.graphicsLayer and ui.feice.mochi.icons.MochiIonicon
+    val transition = rememberInfiniteTransition(label = "icon")
+    val phase by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "phase")
+    MochiIonicon("$name", Modifier.graphicsLayer {
+        ${when (motionKind(name)) {
+            "spin" -> "rotationZ = phase * 360f"
+            "fall" -> "translationY = kotlin.math.sin(phase * 6.2831855f) * 7f"
+            else -> "scaleX = 1f + 0.12f * kotlin.math.sin(phase * 6.2831855f); scaleY = scaleX"
+        }}
+    })
+""".trimIndent()

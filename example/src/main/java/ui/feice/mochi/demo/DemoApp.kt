@@ -5,6 +5,7 @@ package ui.feice.mochi.demo
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,6 +62,14 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
     val homeTabs = rememberMochiTabScaffoldState()
     val nav = rememberMochiNavigator("home")
     val updates = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
+    val onboarding = LocalDemoAppearance.current?.onboarding == true
+    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+    LaunchedEffect(onboarding, version) {
+        if (!onboarding && version.isNotEmpty() && prefs.getString("whats_new_seen", null) != version) {
+            prefs.edit().putString("whats_new_seen", version).apply()
+            updates.show()
+        }
+    }
     ProvideMochiOverscroll {
         MochiNavHost(nav, modifier, predictiveBack = LocalDemoAppearance.current?.predictiveBack ?: true) { route ->
             when {

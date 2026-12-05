@@ -11,6 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarButton
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetHeader
@@ -104,7 +107,7 @@ internal fun WhatsNewSheet(state: MochiSheetState, onOpenDestination: (String) -
                     )
                 }
             }
-            MochiEdgeGlow(state.isVisible, Modifier.matchParentSize(), MochiHdrPalette.Siri)
+            MochiEdgeGlow(state.isVisible, Modifier.matchParentSize().clip(RoundedCornerShape(32.dp)), MochiHdrPalette.Siri)
         }
     }
 }

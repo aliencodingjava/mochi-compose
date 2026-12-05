@@ -1,0 +1,23 @@
+name: Preview 379
+on:
+  push:
+    branches: [preview-379]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GOO_VERSION_CODE: '379'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon spotlessApply :example:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mochi-preview-0.1.379
+          path: example/build/outputs/apk/release/*.apk
+          if-no-files-found: error
