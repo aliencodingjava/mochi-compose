@@ -33,6 +33,9 @@ Welcome to the complete Mochi demo experience in English! Explore the original e
 
 ## 📲 Install on Android
 
+> **Important — one-time signing-key migration:** The original English/Chinese APK and early testing builds used temporary signing certificates. Before installing the first new APK signed with the permanent Mochi Edition key, uninstall the previous Mochi app once. Uninstalling removes local app settings and data, so save anything important first. After that, install only builds signed with the permanent key; future updates with a higher version code can install over the existing app without uninstalling. The original download below is a legacy build, not the new permanently signed edition. The stable-signed download will be linked once its build is verified.
+
+
 1. [Download the English APK](https://github.com/aliencodingjava/mochi-compose/releases/download/v0.3.0-english/Mochi-v0.3.0-English.apk) or visit the [release page](https://github.com/aliencodingjava/mochi-compose/releases/tag/v0.3.0-english).
 2. Open the APK and follow Android's installation prompts.
 3. Open Mochi and select **Theme → Language → English**.
