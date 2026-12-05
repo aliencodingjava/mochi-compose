@@ -1,3 +1,5 @@
+> **New update available — [Mochi Compose 0.1.385](https://github.com/aliencodingjava/mochi-compose/releases/tag/v0.1.385).** Download the latest signed APK or ZIP and read the fixes. The gallery below documents the previous 0.1.384 release.
+
 <div align="center">
 
 # Mochi Compose — Multilingual Edition
