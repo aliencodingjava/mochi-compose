@@ -1,4 +1,4 @@
-name: Preview 384
+name: Preview 385
 on:
   push:
     branches: [preview-379]
@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      GOO_VERSION_CODE: '384'
+      GOO_VERSION_CODE: '385'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -62,6 +62,6 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: mochi-preview-0.1.384-signed
+          name: mochi-preview-0.1.385-signed
           path: example/build/outputs/apk/release/*.apk
           if-no-files-found: error
