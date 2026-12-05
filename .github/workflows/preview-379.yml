@@ -21,10 +21,11 @@ jobs:
           STORE_PASSWORD: ${{ secrets.GOO_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.GOO_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.GOO_KEY_PASSWORD }}
+          EXPECTED_SIGNER_SHA256: ${{ secrets.GOO_SIGNER_SHA256 }}
         run: |
           set -euo pipefail
-          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Permanent signing key is not configured. Add the existing keystore and its credentials to repository Actions secrets. Temporary signing is intentionally disabled."
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ] || [ -z "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::Permanent signing key is not configured. Configure the persistent keystore, its credentials and SHA-256 certificate fingerprint in repository Actions secrets. Temporary signing is intentionally disabled."
             exit 1
           fi
           umask 077
@@ -38,12 +39,21 @@ jobs:
           } >> "$GITHUB_ENV"
       - run: ./gradlew --no-daemon spotlessApply :example:assembleRelease
       - name: Verify APK signing certificate
+        env:
+          EXPECTED_SIGNER_SHA256: ${{ secrets.GOO_SIGNER_SHA256 }}
         run: |
           set -euo pipefail
           APK_SIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           test -x "$APK_SIGNER"
           for apk in example/build/outputs/apk/release/*.apk; do
-            "$APK_SIGNER" verify --print-certs "$apk"
+            report="$("$APK_SIGNER" verify --print-certs "$apk")"
+            printf '%s\n' "$report"
+            actual="$(printf '%s\n' "$report" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]')"
+            expected="$(printf '%s' "$EXPECTED_SIGNER_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+            if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
+              echo "::error::APK certificate does not match the permanent Mochi Edition signing certificate."
+              exit 1
+            fi
           done
       - uses: actions/upload-artifact@v4
         with:
