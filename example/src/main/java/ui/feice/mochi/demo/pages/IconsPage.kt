@@ -439,6 +439,9 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
             if (motionKind(name) != null) {
                 Text(tr("动态图标预览", "Animated icon preview", "Vista previa animada"))
                 Code("implementation(\"io.github.feice11:mochi-icons:0.3.0\")")
+                if (weatherCondition(name) != null) {
+                    Text(tr("将演示中的 AnimatedWeatherIcon.kt 复制到应用中。", "Copy AnimatedWeatherIcon.kt from the demo into your app.", "Copia AnimatedWeatherIcon.kt de la demo a tu aplicación."))
+                }
                 Code(motionSample(name))
                 MochiButton({ onCopy(motionSample(name)) }, Modifier.fillMaxWidth()) { Text(tr("复制代码")) }
             }
@@ -523,7 +526,7 @@ private enum class IconCategory(val titleKey: String, val matches: (MochiIconInf
     ),
     Brands("品牌", Regex("^logo-")),
     Animated("动态图标", { motionKind(it.name) != null }),
-    Variants("描边 / 实心", { it.supportsStyleMorph }),
+    Variants("描边", { it.supportsStyleMorph }),
     ;
 
     constructor(titleKey: String, pattern: Regex) : this(titleKey, { pattern.containsMatchIn(it.name) })
@@ -544,14 +547,19 @@ private val SheetTileShape = MochiRoundedRectangle(32.dp)
 
 // Demo-owned motion examples. Ionicons themselves are static vectors.
 private fun motionKind(name: String): String? = when (name) {
-    "water", "rainy", "snow", "cloud-download", "download", "arrow-down" -> "fall"
-    "sync", "refresh", "reload", "sunny", "aperture", "settings", "cog", "disc" -> "spin"
+    "water", "rainy", "snow", "sunny", "cloudy", "partly-sunny", "cloudy-night", "thunderstorm", "moon" -> "weather"
+    "sync", "refresh", "reload", "aperture", "settings", "cog", "disc" -> "spin"
     "heart", "pulse", "volume-high", "wifi", "radio", "notifications", "flame" -> "pulse"
     else -> null
 }
 
 @Composable
 private fun MotionPreview(name: String, style: MochiIconStyle, tint: Color) {
+    val weather = weatherCondition(name)
+    if (weather != null) {
+        AnimatedWeatherIcon(weather, 76.dp, tint)
+        return
+    }
     val phase = remember(name) { Animatable(0f) }
     val reduced = mochiReduceMotion()
     LaunchedEffect(name, reduced) {
@@ -567,14 +575,28 @@ private fun MotionPreview(name: String, style: MochiIconStyle, tint: Color) {
         val p = phase.value
         val wave = sin(p * 6.2831855f)
         when (motionKind(name)) {
-            "fall" -> translationY = wave * 7.dp.toPx()
             "spin" -> rotationZ = p * 360f
             "pulse" -> { scaleX = 1f + 0.12f * wave; scaleY = scaleX }
         }
     }, style = style, tint = tint, size = 76.dp)
 }
 
-private fun motionSample(name: String): String = """
+private fun weatherCondition(name: String): String? = when (name) {
+    "water", "rainy" -> "rain"
+    "snow" -> "snow"
+    "sunny" -> "sunny"
+    "cloudy" -> "cloudy"
+    "partly-sunny" -> "partly"
+    "cloudy-night" -> "partly_night"
+    "thunderstorm" -> "thunder"
+    "moon" -> "night"
+    else -> null
+}
+
+private fun motionSample(name: String): String {
+    val weather = weatherCondition(name)
+    if (weather != null) return "AnimatedWeatherIcon(\"$weather\", 76.dp, tint)"
+    return """
     // Add mochi-icons and import androidx.compose.animation.core.*
     // Import androidx.compose.runtime.*, androidx.compose.ui.Modifier,
     // androidx.compose.ui.graphics.graphicsLayer and ui.feice.mochi.icons.MochiIonicon
@@ -583,8 +605,8 @@ private fun motionSample(name: String): String = """
     MochiIonicon("$name", Modifier.graphicsLayer {
         ${when (motionKind(name)) {
             "spin" -> "rotationZ = phase * 360f"
-            "fall" -> "translationY = kotlin.math.sin(phase * 6.2831855f) * 7f"
             else -> "scaleX = 1f + 0.12f * kotlin.math.sin(phase * 6.2831855f); scaleY = scaleX"
         }}
     })
 """.trimIndent()
+}

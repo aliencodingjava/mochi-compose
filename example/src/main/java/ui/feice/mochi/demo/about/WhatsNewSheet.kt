@@ -21,8 +21,6 @@ import ui.feice.mochi.demo.catalog.CatalogSearchRoute
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.tr
-import ui.feice.mochi.effect.hdr.MochiEdgeGlow
-import ui.feice.mochi.effect.hdr.MochiHdrPalette
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.theme.MochiTheme
@@ -42,7 +40,7 @@ private val Examples = listOf(
     UpdateExample("照片融入相册", "将照片拖近相册后松手，照片随即缩入相册。", "metaball"),
 )
 
-internal val whatsNewSearchSections = Examples.map { it.title } + listOf("开发者寄语", "应用接入指南", "Siri")
+internal val whatsNewSearchSections = Examples.map { it.title } + listOf("开发者寄语", "应用接入指南")
 
 @Composable
 internal fun WhatsNewSheet(state: MochiSheetState, onClose: () -> Unit = {}, onOpenDestination: (String) -> Unit) {
@@ -105,7 +103,7 @@ internal fun WhatsNewSheet(state: MochiSheetState, onClose: () -> Unit = {}, onO
                     )
                 }
             }
-            MochiEdgeGlow(state.isVisible, Modifier.matchParentSize(), MochiHdrPalette.Siri)
+
         }
     }
 }
