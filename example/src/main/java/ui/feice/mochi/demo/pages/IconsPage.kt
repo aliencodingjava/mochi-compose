@@ -346,10 +346,8 @@ private fun Modifier.keepBelow(gap: Dp): Modifier {
 @Composable
 private fun IconCell(name: String, style: MochiIconStyle, labelStyle: TextStyle, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
-    var taps by remember { mutableIntStateOf(0) }
     val onClick = remember(name, onPick) {
         {
-            taps++
             onPick(name)
         }
     }
@@ -367,7 +365,7 @@ private fun IconCell(name: String, style: MochiIconStyle, labelStyle: TextStyle,
                 .background(MochiDefaults.groupedContainer(), IconTileShape),
             contentAlignment = Alignment.Center,
         ) {
-            MochiIonicon(name, Modifier.mochiBounce(taps.takeIf { it > 0 }), style = style, tint = cs.onSurface, size = 28.dp)
+            MochiIonicon(name, Modifier, style = style, tint = cs.onSurface, size = 28.dp)
         }
         Text(
             name,
@@ -481,7 +479,7 @@ private fun IconStylePreview(
             },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.mochiBounce(if (canToggle) style else null, depth = 0.1f), contentAlignment = Alignment.Center) { content() }
+            Box(Modifier, contentAlignment = Alignment.Center) { content() }
         }
         if (canToggle) {
             Text(tr("轻点图标切换描边与实心"), style = MochiTheme.textStyles.footnote, color = MochiTheme.colorScheme.onSurfaceVariant)
