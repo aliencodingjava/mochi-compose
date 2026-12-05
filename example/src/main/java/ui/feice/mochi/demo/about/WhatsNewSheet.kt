@@ -52,7 +52,7 @@ private val Examples = listOf(
     UpdateExample("玻璃滑块", "在 iOS 外观开启液态玻璃与折射，按住开关或拖动滑条。", "switch"),
     UpdateExample("灵动的图标", "轻点图标预览，在描边和实心之间切换。", "icons"),
     UpdateExample("清晰的按钮文字", "试试染色玻璃按钮，文字会根据底色调整。", "button"),
-    UpdateExample("悬浮顶栏控件", "在外观中开启仅显示悬浮控件。", "sharedbar"),
+    UpdateExample("悬浮顶栏控件", "在外观中开启仅显示悬浮控件。", "theme/Toolbar"),
     UpdateExample("照片融入相册", "将照片拖近相册后松手，照片随即缩入相册。", "metaball"),
 )
 
@@ -77,7 +77,7 @@ internal fun WhatsNewSheet(state: MochiSheetState, onClose: () -> Unit = {}, onO
         Box(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalMochiListItemSpacing provides spacing) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().mochiScrollEdgeBlur(linePx = { headerHeight.toFloat() }, progress = progress),
+                    modifier = Modifier.fillMaxSize().mochiScrollEdgeBlur(headerPadding, progress),
                     state = list,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerPadding + 8.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(spacing),
