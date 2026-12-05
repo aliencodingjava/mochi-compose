@@ -1,0 +1,46 @@
+name: Commit Spotless formatting for PR 5
+on:
+  push:
+    branches: [maintenance/format-385]
+    paths: ['.github/workflows/format-pr-385.yml']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cb715eefddcbad4a0f9e31150da4c39f97a18d7a
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Apply repository formatter and verify
+        run: ./gradlew --no-daemon spotlessApply spotlessCheck
+      - name: Commit only expected Kotlin formatting changes
+        run: |
+          set -euo pipefail
+          git diff --name-only
+          while IFS= read -r path; do
+            case "$path" in
+              example/src/main/java/ui/feice/mochi/demo/DemoAppearance.kt|example/src/main/java/ui/feice/mochi/demo/about/WhatsNewSheet.kt|example/src/main/java/ui/feice/mochi/demo/pages/AnimatedSymbolIcon.kt|example/src/main/java/ui/feice/mochi/demo/pages/AnimatedWeatherIcon.kt|example/src/main/java/ui/feice/mochi/demo/pages/IconsPage.kt|example/src/main/java/ui/feice/mochi/demo/theme/ThemeTab.kt|mochi-compose/src/main/java/ui/feice/mochi/basic/parts/MochiThumbLayers.kt) ;;
+              *) echo "::error::Unexpected formatting change: $path"; exit 1 ;;
+            esac
+          done < <(git diff --name-only)
+          test -z "$(git ls-files --others --exclude-standard)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --quiet; then
+            git add -u
+            git commit -m 'style: apply upstream Spotless formatting'
+          fi
+          git push origin HEAD:refs/heads/contribute-english-localization
+          git rev-parse HEAD
+      - name: Dispatch unchanged upstream build workflow on formatted source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build.yml --repo ${{ github.repository }} --ref contribute-english-localization
