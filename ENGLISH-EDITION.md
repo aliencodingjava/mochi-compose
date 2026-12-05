@@ -1,20 +1,50 @@
+<div align="center">
+
 # Mochi Compose — Hello, English! 🎉
 
-Welcome to Mochi in English! Explore the expressive native Android UI, playful motion and beautiful Liquid Glass without a language barrier.
+**Same beautiful Mochi. A whole new language.**
 
-## What's inside
+Native Android · Jetpack Compose · Liquid Glass
 
-- English and Simplified Chinese language selection in Theme settings.
-- Interactive component catalog, buttons, sliders, switches and segmented controls.
-- Mochi, Nothing and iOS appearance options.
-- Light and dark modes, Liquid Glass, blur effects and predictive back.
+[![Download APK](https://img.shields.io/badge/Download-Android_APK-0099FF?style=for-the-badge&logo=android&logoColor=white)](https://github.com/aliencodingjava/mochi-compose/releases/download/v0.3.0-english/Mochi-v0.3.0-English.apk)
+[![Release](https://img.shields.io/badge/Release-v0.3.0--english-24292f?style=for-the-badge)](https://github.com/aliencodingjava/mochi-compose/releases/tag/v0.3.0-english)
 
-## Android APK
+Welcome to the complete Mochi demo experience in English! Explore the original expressive interface, fluid motion and beautiful native Liquid Glass, now without a language barrier.
 
-This edition is based on Mochi v0.3.0. A public English APK release is not yet verified. Check the [releases page](https://github.com/aliencodingjava/mochi-compose/releases) for published downloads. Once available, download the APK from Assets, open it on Android and follow the installation prompts. Select English under Theme → Language.
+<img src="https://github.com/user-attachments/assets/3321aed4-dcd7-40ef-b383-bf5f35516d66" width="30%" alt="Component catalog" /> <img src="https://github.com/user-attachments/assets/e2877a1a-f739-404c-a564-943db4b0b165" width="30%" alt="Dark theme buttons" /> <img src="https://github.com/user-attachments/assets/64c3a19b-9d2c-45f7-a29b-9d2f8e6aab99" width="30%" alt="Light theme sliders" />
 
-## Credits
+</div>
 
-This is an independent localization fork of [feice11/mochi-compose](https://github.com/feice11/mochi-compose). All credit for the original UI library, rendering and motion belongs to its original authors and contributors. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## ✨ What's inside
 
-Enjoy exploring Mochi!
+- Complete English localization of the demo, tested by the fork maintainer.
+- Switch between English and Simplified Chinese directly in Theme settings.
+- Original Mochi, Nothing and iOS appearance options.
+- Light and dark themes, expressive controls, blur effects and predictive back.
+- Original shaders, rendering and animations preserved.
+
+## 🎨 Make it yours
+
+<div align="center">
+
+<img src="https://github.com/user-attachments/assets/66fce564-3d10-49d9-a5cc-3b5894c567c5" width="30%" alt="Mochi theme with English selected" /> <img src="https://github.com/user-attachments/assets/0fab9267-d075-4bf0-9ce9-5df8387f137d" width="30%" alt="iOS light theme with English selected" />
+
+</div>
+
+## 📲 Install on Android
+
+1. [Download the English APK](https://github.com/aliencodingjava/mochi-compose/releases/download/v0.3.0-english/Mochi-v0.3.0-English.apk) or visit the [release page](https://github.com/aliencodingjava/mochi-compose/releases/tag/v0.3.0-english).
+2. Open the APK and follow Android's installation prompts.
+3. Open Mochi and select **Theme → Language → English**.
+
+## 💙 Credits
+
+This is an independent English localization fork of [feice11/mochi-compose](https://github.com/feice11/mochi-compose). Full credit for the original library, design, rendering and motion goes to its original authors and contributors. See the [Apache 2.0 license](LICENSE).
+
+If you enjoy Mochi, consider starring the original project!
+
+<div align="center">
+
+**Enjoy exploring Mochi in English!**
+
+</div>
