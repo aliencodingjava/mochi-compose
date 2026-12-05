@@ -1,0 +1,23 @@
+name: Update multilingual release page
+on:
+  push:
+    branches: [preview-379]
+    paths:
+      - MULTILINGUAL-EDITION.md
+      - .github/workflows/update-multilingual-release-notes.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update existing release description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release view v0.1.384 --json assets --jq '.assets[].name' | grep -Fx 'Mochi-v0.1.384.apk'
+          gh release edit v0.1.384 --notes-file MULTILINGUAL-EDITION.md
