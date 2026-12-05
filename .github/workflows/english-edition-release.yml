@@ -1,0 +1,28 @@
+name: Publish English Edition
+on:
+  push:
+    branches: [v0.3.0-localization]
+    paths: ['.github/workflows/english-edition-release.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mochi-compose-v0.3.0-english-chinese-apk
+          run-id: 46244209591
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Publish tested APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find apk -type f -name '*.apk')
+          test "${#files[@]}" -eq 1
+          cp "${files[0]}" Mochi-v0.3.0-English.apk
+          gh release create v0.3.0-english Mochi-v0.3.0-English.apk --target 836e2189c5f5e89256521f1d030738e5dc9ca064 --title 'Mochi Compose — Hello, English! 🎉' --notes 'Welcome to the complete Mochi demo experience in English! Explore native Liquid Glass, expressive controls, fluid animations, light and dark themes, and English/Chinese language switching. Download the APK under Assets and install it on Android. This independent localization fork preserves the original rendering and motion. Full credit to [feice11/mochi-compose](https://github.com/feice11/mochi-compose). [English Edition README](https://github.com/aliencodingjava/mochi-compose/blob/v0.3.0-localization/ENGLISH-EDITION.md).'
