@@ -105,7 +105,7 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, startupR
                 }
             }
         }
-        WhatsNewSheet(updates, onSeen = { prefs.edit().putString("whats_new_seen", version).apply() }) { destination ->
+        WhatsNewSheet(updates, onMarkSeen = { prefs.edit().putString("whats_new_seen", version).apply() }) { destination ->
             if (nav.current != destination) nav.push(destination)
         }
     }

@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
                         key(DemoLanguage.locale) {
                             DemoApp(appearance.controller, startupReady = noticeDismissed || appearance.hideNotice)
                             OnboardingLayer(appearance)
-                            DemoNotice(appearance, onDismissed = { noticeDismissed = true })
+                            DemoNotice(appearance, onCloseNotice = { noticeDismissed = true })
                         }
                     }
                 }

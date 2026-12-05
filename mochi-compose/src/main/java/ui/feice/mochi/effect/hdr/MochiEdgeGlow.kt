@@ -179,6 +179,7 @@ public fun MochiEdgeGlow(
     }
 }
 
+@Suppress("ktlint:compose:compositionlocal-allowlist")
 internal val LocalEdgeGlowSheetGeometry = staticCompositionLocalOf<(() -> Pair<Float, Float>)?> { null }
 
 private const val PaletteSlots = 8
