@@ -1032,6 +1032,12 @@ public fun MochiSheet(
                         ) {
                             CompositionLocalProvider(
                                 LocalMochiSheetCorner provides sheetMetrics,
+                                ui.feice.mochi.effect.hdr.LocalEdgeGlowSheetGeometry provides {
+                                    val gap = currentGap()
+                                    val top = (maxOf(corners.topLeft, corners.topRight, fallback) - gap).coerceIn(0f, topMaximum)
+                                    val bottom = if (state.fillsBottom) 0f else (maxOf(corners.bottomLeft, corners.bottomRight, fallback) - gap).coerceAtLeast(0f)
+                                    top to bottom
+                                },
                                 LocalMochiNavSurface provides navSurface,
                                 LocalMochiElevated provides true,
                                 LocalMochiSheetGlass provides (glass != null),

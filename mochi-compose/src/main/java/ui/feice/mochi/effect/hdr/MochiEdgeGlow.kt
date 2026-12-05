@@ -22,6 +22,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -103,6 +107,7 @@ public fun MochiEdgeGlow(
     }
     val view = LocalView.current
     val cornerCache = remember(view) { WindowCornerCache() }
+    val sheetGeometry = LocalEdgeGlowSheetGeometry.current
     val fallbackCache = remember { FallbackSweepCache() }
     val halfResLayer = rememberGraphicsLayer()
     // 换颜色时不瞬切：两套颜色都沿一圈均匀取 8 个点，逐个插值过渡
@@ -124,7 +129,9 @@ public fun MochiEdgeGlow(
     Canvas(modifier) {
         val p = progress.value.coerceIn(0f, 1f)
         if (p <= 0f || size.width <= 0f || size.height <= 0f) return@Canvas
-        val corner = cornerCache.get(view)
+        val geometry = sheetGeometry?.invoke()
+        val corner = geometry?.first ?: cornerCache.get(view)
+        val bottomCorner = geometry?.second ?: corner
         val boost = MochiHdr.boost
         val k = intensity.coerceIn(0f, 1f)
         if (k <= 0f) return@Canvas
@@ -142,7 +149,7 @@ public fun MochiEdgeGlow(
             val rHalf = r * scaleAvg
             val wHalf = (wPx * scaleAvg).coerceAtLeast(0.5f)
             val lHalf = (lPx * scaleAvg).coerceAtLeast(0.5f)
-            shader.update(fw, fh, rHalf, time, p, wHalf, lHalf, k, boost, from, to, m)
+            shader.update(fw, fh, rHalf, bottomCorner.coerceAtMost(minOf(size.width, size.height) / 2f) * scaleAvg, time, p, wHalf, lHalf, k, boost, from, to, m)
             val band = ceil(max(rHalf, wHalf * p * 3.5f + 2f))
             halfResLayer.compositingStrategy = CompositingStrategy.Offscreen
             halfResLayer.record(IntSize(hw, hh)) {
@@ -162,17 +169,17 @@ public fun MochiEdgeGlow(
             val w = line.toPx() * 2f * p
             if (w <= 0f || size.width <= w || size.height <= w) return@Canvas
             val brush = fallbackCache.get(from, to, m, center, boost)
-            drawRoundRect(
-                brush,
-                topLeft = Offset(w / 2f, w / 2f),
-                size = Size(size.width - w, size.height - w),
-                cornerRadius = CornerRadius((corner - w / 2f).coerceAtLeast(0f)),
-                alpha = (p * k).coerceIn(0f, 1f),
-                style = Stroke(w),
-            )
+            val topRadius = CornerRadius((corner - w / 2f).coerceAtLeast(0f))
+            val bottomRadius = CornerRadius((bottomCorner - w / 2f).coerceAtLeast(0f))
+            val outline = Path().apply {
+                addRoundRect(RoundRect(Rect(w / 2f, w / 2f, size.width - w / 2f, size.height - w / 2f), topRadius, topRadius, bottomRadius, bottomRadius))
+            }
+            drawPath(outline, brush, alpha = (p * k).coerceIn(0f, 1f), style = Stroke(w))
         }
     }
 }
+
+internal val LocalEdgeGlowSheetGeometry = staticCompositionLocalOf<(() -> Pair<Float, Float>)?> { null }
 
 private const val PaletteSlots = 8
 
@@ -249,6 +256,7 @@ private class EdgeGlowShader {
     private var lastW = Float.NaN
     private var lastH = Float.NaN
     private var lastR = Float.NaN
+    private var lastBottomR = Float.NaN
     private var lastT = Float.NaN
     private var lastP = Float.NaN
     private var lastWidth = Float.NaN
@@ -267,6 +275,7 @@ private class EdgeGlowShader {
         w: Float,
         h: Float,
         r: Float,
+        bottomR: Float,
         t: Float,
         p: Float,
         width: Float,
@@ -285,6 +294,10 @@ private class EdgeGlowShader {
         if (r != lastR) {
             lastR = r
             shader.setFloatUniform("uR", r)
+        }
+        if (bottomR != lastBottomR) {
+            lastBottomR = bottomR
+            shader.setFloatUniform("uBottomR", bottomR)
         }
         if (t != lastT) {
             lastT = t
@@ -342,6 +355,7 @@ private class EdgeGlowShader {
 // 输出预乘，盖在内容上（浅色界面上也保持色相）
 private const val EDGE_AGSL = """
 uniform float2 uSize;
+uniform float uBottomR;
 uniform float uR;      // 屏幕圆角半径（px）
 uniform float uT;      // 流动时间（已乘速度）
 uniform float uP;      // 显出程度 0..1
@@ -372,10 +386,11 @@ float3 palette(float h) {
 
 float4 main(float2 p) {
     float2 h = uSize * 0.5;
-    float2 q = abs(p - h) - (h - uR);
-    float e = -(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uR);   // 离屏幕边往里的距离
+    float radius = p.y < h.y ? uR : uBottomR;
+    float2 q = abs(p - h) - (h - radius);
+    float e = -(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius);   // 离屏幕边往里的距离
     float w = uW * uP;
-    if (w <= 0.0 || e > w * 3.5) return float4(0.0);
+    if (w <= 0.0 || e < -0.5 || e > w * 3.5) return float4(0.0);
     float2 v = p - h;
     float ang = atan(v.y, v.x) / 6.2831853;
     // 粗细沿着边起伏：两组不同速度的波叠在一起，像 Siri 的光在流动

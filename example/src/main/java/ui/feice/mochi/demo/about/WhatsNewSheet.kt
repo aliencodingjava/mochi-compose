@@ -11,9 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarButton
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetHeader
@@ -48,9 +45,10 @@ private val Examples = listOf(
 internal val whatsNewSearchSections = Examples.map { it.title } + listOf("开发者寄语", "应用接入指南", "Siri")
 
 @Composable
-internal fun WhatsNewSheet(state: MochiSheetState, onOpenDestination: (String) -> Unit) {
+internal fun WhatsNewSheet(state: MochiSheetState, onSeen: () -> Unit = {}, onOpenDestination: (String) -> Unit) {
     var destination by remember { mutableStateOf<String?>(null) }
     MochiSheet(state, onDismiss = {
+        onSeen()
         val route = destination
         destination = null
         if (route != null) onOpenDestination(route)
@@ -107,7 +105,7 @@ internal fun WhatsNewSheet(state: MochiSheetState, onOpenDestination: (String) -
                     )
                 }
             }
-            MochiEdgeGlow(state.isVisible, Modifier.matchParentSize().clip(RoundedCornerShape(32.dp)), MochiHdrPalette.Siri)
+            MochiEdgeGlow(state.isVisible, Modifier.matchParentSize(), MochiHdrPalette.Siri)
         }
     }
 }
