@@ -54,8 +54,12 @@ jobs:
           unzip -p source.zip example-release.apk > "assets/Mochi-$TAG.apk"
           cd assets
           echo "$APK_DIGEST  Mochi-$TAG.apk" | sha256sum -c -
-          tools_dir="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1 | xargs dirname)"
+          tools_dir="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$tools_dir/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;35.0.0'
+          fi
           "$tools_dir/apksigner" verify --verbose --print-certs "Mochi-$TAG.apk" > "$RUNNER_TEMP/certificate.txt"
+          cat "$RUNNER_TEMP/certificate.txt"
           grep -Fqx 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/certificate.txt"
           test "$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: (.*)$/\1/p' "$RUNNER_TEMP/certificate.txt")" = "$SIGNER_DIGEST"
           "$tools_dir/aapt" dump badging "Mochi-$TAG.apk" > "$RUNNER_TEMP/manifest.txt"
