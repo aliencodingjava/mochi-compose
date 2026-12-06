@@ -1,0 +1,137 @@
+name: Publish multilingual edition 0.1.391
+
+on:
+  push:
+    branches: [release-multilingual-391]
+    paths:
+      - .github/workflows/publish-multilingual-391.yml
+      - MULTILINGUAL-EDITION-391.md
+      - docs/assets/releases/v0.1.391/slider-comparison.png
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-multilingual-391
+
+jobs:
+  release:
+    if: github.repository == 'aliencodingjava/mochi-compose'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.1.391
+      SOURCE_SHA: f8896f2c25ca7e95d0429535cc50df37d321db3c
+      BUILD_RUN: '47661677975'
+      ARTIFACT_ID: '15993222411'
+      SOURCE_DIGEST: 801205b553339167f8ae1e81377d3edefe692ceb854633e38ca029892f3cd3de
+      APK_DIGEST: 6bf82153e5a277e36e1508732d5b0170ad450b19751b53edd30c6edf93b46029
+      SIGNER_DIGEST: ad22570be82addea262bfb6745c22cbb2caaacb08f207092821f76ce997d0059
+      ZIP_DIGEST: 756035a6b1f63e670af170e4f74b4c425f7bd1c7ef4b2817c6c1693662403e53
+      IMAGE_DIGEST: 7472bfe240b6dc6d2a0138d1c15387a48fd96d269171678e0634879241fb9f7a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Obtain the tested signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN" |
+            jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .conclusion == "success" and .status == "completed"'
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN/artifacts" |
+            jq -e --argjson id "$ARTIFACT_ID" --arg digest "sha256:$SOURCE_DIGEST" '
+              any(.artifacts[]; .id == $id and .digest == $digest and .expired == false and .name == "mochi-compose-example-release-apk")'
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > source.zip
+          echo "$SOURCE_DIGEST  source.zip" | sha256sum -c -
+          test "$(unzip -Z1 source.zip)" = "example-release.apk"
+          mkdir -p assets
+          unzip -p source.zip example-release.apk > "assets/Mochi-$TAG.apk"
+          cd assets
+          echo "$APK_DIGEST  Mochi-$TAG.apk" | sha256sum -c -
+          tools_dir="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1 | xargs dirname)"
+          "$tools_dir/apksigner" verify --verbose --print-certs "Mochi-$TAG.apk" > "$RUNNER_TEMP/certificate.txt"
+          grep -Fqx 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/certificate.txt"
+          test "$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: (.*)$/\1/p' "$RUNNER_TEMP/certificate.txt")" = "$SIGNER_DIGEST"
+          "$tools_dir/aapt" dump badging "Mochi-$TAG.apk" > "$RUNNER_TEMP/manifest.txt"
+          grep -Fq "name='ui.feice.mochi.demo' versionCode='391' versionName='0.1.391'" "$RUNNER_TEMP/manifest.txt"
+
+      - name: Package downloads and comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/assets"
+          cp "$GITHUB_WORKSPACE/docs/assets/releases/v0.1.391/slider-comparison.png" "Mochi-$TAG-slider-comparison.png"
+          echo "$IMAGE_DIGEST  Mochi-$TAG-slider-comparison.png" | sha256sum -c -
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+          apk = Path("Mochi-v0.1.391.apk")
+          output = apk.with_suffix(".zip")
+          entry = ZipInfo(apk.name, date_time=(2026, 12, 6, 14, 43, 42))
+          entry.create_system = 3
+          entry.external_attr = 0o100644 << 16
+          with ZipFile(output, "w") as archive:
+              archive.writestr(entry, apk.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=6)
+          with ZipFile(output) as archive:
+              assert archive.namelist() == [apk.name]
+              assert archive.testzip() is None and archive.read(apk.name) == apk.read_bytes()
+          PY
+          echo "$ZIP_DIGEST  Mochi-$TAG.zip" | sha256sum -c -
+
+      - name: Publish and verify the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/assets"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$SOURCE_SHA" --draft \
+              --title 'Mochi Compose — Multilingual Edition 0.1.391' \
+              --notes-file "$GITHUB_WORKSPACE/MULTILINGUAL-EDITION-391.md"
+          fi
+          release="$(gh release view "$TAG" --json apiUrl,isDraft,tagName,targetCommitish)"
+          jq -e --arg tag "$TAG" --arg sha "$SOURCE_SHA" '.tagName == $tag and .targetCommitish == $sha' <<< "$release"
+          release_id="$(jq -r '.apiUrl | split("/") | last' <<< "$release")"
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          for file in Mochi-*; do
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            digest="$(gh api "repos/$GH_REPO/releases/$release_id/assets" | jq -r --arg name "$file" '.[] | select(.name == $name) | .digest')"
+            if [[ -z "$digest" && "$(jq -r .isDraft <<< "$release")" == true ]]; then
+              gh release upload "$TAG" "$file"
+              digest="$(gh api "repos/$GH_REPO/releases/$release_id/assets" | jq -r --arg name "$file" '.[] | select(.name == $name) | .digest')"
+            fi
+            test "$digest" = "$expected"
+          done
+          if [[ "$(jq -r .isDraft <<< "$release")" == true ]]; then
+            gh release edit "$TAG" --draft=false --latest
+          fi
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE_SHA"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$TAG"
+
+      - name: Link the new version from the earlier release pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tag in v0.1.384 v0.1.385; do
+            gh release view "$tag" --json body --jq .body > "$RUNNER_TEMP/old-notes.md"
+            python3 - "$RUNNER_TEMP/old-notes.md" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          body = path.read_text()
+          if body.startswith("> **New update available") or body.startswith("> **[Mochi Compose 0.1.391 is available]"):
+              body = body.split("\n\n", 1)[1]
+          link = "https://github.com/aliencodingjava/mochi-compose/releases/tag/v0.1.391"
+          pointer = f"> **[Mochi Compose 0.1.391 is available]({link}).** Download the signed APK or ZIP and see the glass slider comparison."
+          path.write_text(f"{pointer}\n\n{body}")
+          PY
+            gh release edit "$tag" --notes-file "$RUNNER_TEMP/old-notes.md"
+          done
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$TAG"

@@ -1,3 +1,5 @@
+> **[Mochi Compose 0.1.391 is available](https://github.com/aliencodingjava/mochi-compose/releases/tag/v0.1.391).** Download the signed APK or ZIP and see the glass slider comparison.
+
 <div align="center">
 
 # Mochi Compose — Multilingual Edition
