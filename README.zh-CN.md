@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · 简体中文 · <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> · <a href="CHANGELOG.md">更新日志</a>
+  <a href="README.md">English</a> · 简体中文 · <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> · <a href="https://github.com/aliencodingjava/mochi-compose/releases/tag/v0.1.391">多语言版 0.1.391</a> · <a href="CHANGELOG.md">更新日志</a>
 </p>
 
 <p align="center">
