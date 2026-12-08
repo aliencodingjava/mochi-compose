@@ -1,4 +1,4 @@
-name: Signed Mochi 0.1.391 controls preview
+name: Signed Mochi 0.1.392 controls preview
 on:
   push:
     branches: [codex/mochi-391-controls-preview]
@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      GOO_VERSION_CODE: '391'
+      GOO_VERSION_CODE: '392'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -62,6 +62,6 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: mochi-preview-0.1.391-signed
+          name: mochi-preview-0.1.392-signed
           path: example/build/outputs/apk/release/*.apk
           if-no-files-found: error
