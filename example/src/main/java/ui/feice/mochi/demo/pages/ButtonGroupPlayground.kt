@@ -120,7 +120,7 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
                 ) {
                     GroupTabSelector(
                         selectedIndex = if (pills) 1 else 0,
-                        onTabSelected = { pills = it == 1 },
+                        onSelectTab = { pills = it == 1 },
                         tabs = tabs,
                         selector = selector,
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -251,8 +251,8 @@ private fun GroupPreview(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         val selectedIndex = if (pills) 1 else 0
-        val onTabSelected: (Int) -> Unit = { onSelect(it == 1) }
-        GroupTabSelector(selectedIndex, onTabSelected, tabs, selector, Modifier.fillMaxWidth())
+        val onSelectTab: (Int) -> Unit = { onSelect(it == 1) }
+        GroupTabSelector(selectedIndex, onSelectTab, tabs, selector, Modifier.fillMaxWidth())
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             MochiButtonGroup(
                 modifier = Modifier.mochiScrollFadeMask(scroll, extent = 12.dp, vertical = false)
@@ -296,7 +296,7 @@ private fun GroupPreview(
 @Composable
 private fun GroupTabSelector(
     selectedIndex: Int,
-    onTabSelected: (Int) -> Unit,
+    onSelectTab: (Int) -> Unit,
     tabs: ImmutableList<String>,
     selector: GroupSelectorSettings,
     modifier: Modifier,
@@ -305,14 +305,14 @@ private fun GroupTabSelector(
     if (selector.glass) {
         MochiGlassSegmentedControl(
             selectedIndex,
-            onTabSelected,
+            onSelectTab,
             tabs,
             modifier,
             behavior = tabBehavior,
             refraction = selector.refraction.dp,
         )
     } else {
-        MochiSegmentedControl(selectedIndex, onTabSelected, tabs, modifier, behavior = tabBehavior)
+        MochiSegmentedControl(selectedIndex, onSelectTab, tabs, modifier, behavior = tabBehavior)
     }
 }
 
