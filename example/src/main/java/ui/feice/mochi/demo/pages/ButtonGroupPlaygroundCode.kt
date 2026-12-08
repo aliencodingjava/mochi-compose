@@ -35,8 +35,8 @@ internal data class GroupSelectorSettings(val glass: Boolean = true, val pressPe
     }
 }
 
-internal val ExampleRoundSettings = ButtonGroupSettings(width = 141, spacing = 13, neck = 16, reach = 15, pull = 2)
-internal val ExamplePillSettings = ExampleRoundSettings.copy(width = 80)
+internal val ExampleRoundSettings = ButtonGroupSettings(width = 48, spacing = 13, neck = 16, reach = 15, pull = 2)
+internal val ExamplePillSettings = ExampleRoundSettings.copy(width = 141)
 internal val ExampleSelector = GroupSelectorSettings()
 
 internal fun buttonGroupCode(

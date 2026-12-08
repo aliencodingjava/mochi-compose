@@ -2,6 +2,7 @@ name: Build
 
 on:
   push:
+    branches-ignore: [codex/mochi-391-controls-preview]
   pull_request:
   workflow_dispatch:
 

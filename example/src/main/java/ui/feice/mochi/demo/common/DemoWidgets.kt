@@ -299,8 +299,8 @@ internal fun DemoSettingsSection(
 /** 行布局模式由作用域显式传递，避免控件依赖隐式环境或在通用卡片里叠加行内边距。 */
 internal object DemoSettingsScope {
     @Composable
-    fun <T> Toggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean = false, onChange: (T) -> Unit) {
-        SettingsToggles(label, options, value, stackWhenNarrow, onChange)
+    fun <T> Toggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean = false, emphasizeSelection: Boolean = false, onChange: (T) -> Unit) {
+        SettingsToggles(label, options, value, stackWhenNarrow, emphasizeSelection, onChange)
     }
 }
 
@@ -398,7 +398,7 @@ internal fun Caption(text: String, modifier: Modifier = Modifier) {
 
 /** 设置行：标题 + 行尾分段选择器，单遍 Layout 先测标题再把剩余宽度分给分段控件，零子组合 */
 @Composable
-private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean, onChange: (T) -> Unit) {
+private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean, emphasizeSelection: Boolean, onChange: (T) -> Unit) {
     val labels = remember(options) { options.map { it.first }.toImmutableList() }
     val body = MochiTheme.textStyles.body
     val color = MochiTheme.colorScheme.onSurface
@@ -419,6 +419,12 @@ private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, v
                 selectedIndex = options.indexOfFirst { it.second == value }.coerceAtLeast(0),
                 onSelect = onSelect,
                 items = labels,
+                colors = if (emphasizeSelection) {
+                    val scheme = MochiTheme.colorScheme
+                    MochiSegmentedDefaults.colors(thumb = scheme.primary, selectedContent = scheme.onPrimary)
+                } else {
+                    MochiSegmentedDefaults.colors()
+                },
                 behavior = ToggleBehavior,
             )
         },

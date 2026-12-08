@@ -59,7 +59,7 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
         mutableStateOf(ButtonGroupSettings(width = 48))
     }
     var pillSettings by rememberSaveable(stateSaver = ButtonGroupSettings.Saver) {
-        mutableStateOf(ButtonGroupSettings(width = 80))
+        mutableStateOf(ButtonGroupSettings(width = ExamplePillSettings.width))
     }
     var selector by rememberSaveable(stateSaver = GroupSelectorSettings.Saver) { mutableStateOf(GroupSelectorSettings()) }
     MochiSheet(state) {
@@ -75,7 +75,7 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
                     { pills = it },
                     settings,
                     labels,
-                    selector,
+                    ExampleSelector,
                     tabs,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
                     hint = tr(
@@ -118,10 +118,18 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
                         )
                     },
                 ) {
+                    GroupTabSelector(
+                        selectedIndex = if (pills) 1 else 0,
+                        onTabSelected = { pills = it == 1 },
+                        tabs = tabs,
+                        selector = selector,
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    )
                     Toggles(
                         tr("选择器样式", "Selector style", "Estilo del selector"),
                         listOf(tr("玻璃", "Glass", "Vidrio") to true, tr("实色", "Solid", "Sólido") to false),
                         selector.glass,
+                        emphasizeSelection = true,
                     ) { selector = selector.copy(glass = it) }
                     GroupSlider(
                         tr("按压缩放", "Press scale", "Escala al pulsar"),
@@ -244,19 +252,7 @@ private fun GroupPreview(
     ) {
         val selectedIndex = if (pills) 1 else 0
         val onTabSelected: (Int) -> Unit = { onSelect(it == 1) }
-        val tabBehavior = MochiSegmentedDefaults.behavior(pressScale = selector.pressScale)
-        if (selector.glass) {
-            MochiGlassSegmentedControl(
-                selectedIndex,
-                onTabSelected,
-                tabs,
-                Modifier.fillMaxWidth(),
-                behavior = tabBehavior,
-                refraction = selector.refraction.dp,
-            )
-        } else {
-            MochiSegmentedControl(selectedIndex, onTabSelected, tabs, Modifier.fillMaxWidth(), behavior = tabBehavior)
-        }
+        GroupTabSelector(selectedIndex, onTabSelected, tabs, selector, Modifier.fillMaxWidth())
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             MochiButtonGroup(
                 modifier = Modifier.mochiScrollFadeMask(scroll, extent = 12.dp, vertical = false)
@@ -294,6 +290,29 @@ private fun GroupPreview(
         if (caption != null) {
             Text(caption, style = MochiTheme.textStyles.footnote, color = MochiTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+@Composable
+private fun GroupTabSelector(
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    tabs: ImmutableList<String>,
+    selector: GroupSelectorSettings,
+    modifier: Modifier,
+) {
+    val tabBehavior = MochiSegmentedDefaults.behavior(pressScale = selector.pressScale)
+    if (selector.glass) {
+        MochiGlassSegmentedControl(
+            selectedIndex,
+            onTabSelected,
+            tabs,
+            modifier,
+            behavior = tabBehavior,
+            refraction = selector.refraction.dp,
+        )
+    } else {
+        MochiSegmentedControl(selectedIndex, onTabSelected, tabs, modifier, behavior = tabBehavior)
     }
 }
 

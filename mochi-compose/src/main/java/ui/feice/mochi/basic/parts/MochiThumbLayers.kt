@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -140,7 +141,15 @@ internal fun BoxScope.MochiThumbLayers(
             8.dp,
             useControlSurface = true,
         )
-        Spacer(Modifier.matchParentSize().graphicsLayer { alpha = 1f - press().coerceIn(0f, 1f) }.then(thumb))
+        Spacer(
+            Modifier.matchParentSize()
+                .graphicsLayer {
+                    // The expanding thumb can draw past the track during the crossfade.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    alpha = 1f - press().coerceIn(0f, 1f)
+                }
+                .then(thumb),
+        )
     }
 }
 
