@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -137,7 +138,7 @@ public fun MochiSwitch(
         androidx.compose.foundation.layout.Box(
             modifier
                 .mochiConcentricOutline()
-                .size(64.dp, 28.dp)
+                .size(64.dp, 34.dp)
                 // 不可用：整个开关作为一层淡掉（iOS 的做法）。只给轨道、拇指各自乘透明度时，轨道颜色会透过拇指，拇指发灰发蓝
                 .then(
                     if (enabled) {
@@ -225,14 +226,22 @@ public fun MochiSwitch(
                     },
                 )
                 .drawBehind {
+                    // Reserve 3dp above and below the 28dp track so the pressed thumb
+                    // (24dp × 1.34) can expand without being clipped by this draw node.
+                    val topInset = (size.height - staticGeom.trackH) / 2f
+                    translate(top = topInset) {
                     val p = state.pos
                     val pc = p.coerceIn(0f, 1f)
                     val track = lerp(colors.uncheckedTrack, colors.checkedTrack, pc)
-                    val defaultSize = size.width == staticGeom.trackW && size.height == staticGeom.trackH
+                    val defaultSize = size.width == staticGeom.trackW && size.height >= staticGeom.trackH
                     if (defaultSize) {
                         drawPath(staticGeom.trackPath, track)
                     } else {
-                        drawG2Capsule(state.obtainTrackPath(), Rect(Offset.Zero, size), track)
+                        drawG2Capsule(
+                            state.obtainTrackPath(),
+                            Rect(Offset.Zero, androidx.compose.ui.geometry.Size(size.width, staticGeom.trackH)),
+                            track,
+                        )
                     }
                     // 拇指：静止且在两端时直接复用按密度共享的 G2 路径，滚动列表中零 G2 曲线重算
                     val k = state.press
@@ -264,7 +273,7 @@ public fun MochiSwitch(
                     } else {
                         inset + thumbW / 2f + p * travel
                     }
-                    val cy = size.height / 2f
+                    val cy = staticGeom.trackH / 2f
                     val rect = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
                     drawPillThumb(
                         rect,
@@ -275,6 +284,7 @@ public fun MochiSwitch(
                         g,
                         state.obtainThumbPath(),
                     )
+                    }
                 },
         )
     }
