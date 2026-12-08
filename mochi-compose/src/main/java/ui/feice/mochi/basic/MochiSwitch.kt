@@ -138,6 +138,8 @@ public fun MochiSwitch(
             modifier
                 .mochiConcentricOutline()
                 .size(64.dp, 28.dp)
+                // Allow the pressed thumb to draw outside the track without changing layout size.
+                .graphicsLayer { clip = false }
                 // 不可用：整个开关作为一层淡掉（iOS 的做法）。只给轨道、拇指各自乘透明度时，轨道颜色会透过拇指，拇指发灰发蓝
                 .then(
                     if (enabled) {
