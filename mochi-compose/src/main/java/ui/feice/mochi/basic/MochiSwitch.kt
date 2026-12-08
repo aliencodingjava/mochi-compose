@@ -22,8 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.positionChange
@@ -230,60 +230,60 @@ public fun MochiSwitch(
                     // (24dp × 1.34) can expand without being clipped by this draw node.
                     val topInset = (size.height - staticGeom.trackH) / 2f
                     translate(top = topInset) {
-                    val p = state.pos
-                    val pc = p.coerceIn(0f, 1f)
-                    val track = lerp(colors.uncheckedTrack, colors.checkedTrack, pc)
-                    val defaultSize = size.width == staticGeom.trackW && size.height >= staticGeom.trackH
-                    if (defaultSize) {
-                        drawPath(staticGeom.trackPath, track)
-                    } else {
-                        drawG2Capsule(
-                            state.obtainTrackPath(),
-                            Rect(Offset.Zero, androidx.compose.ui.geometry.Size(size.width, staticGeom.trackH)),
-                            track,
-                        )
-                    }
-                    // 拇指：静止且在两端时直接复用按密度共享的 G2 路径，滚动列表中零 G2 曲线重算
-                    val k = state.press
-                    val s = jellyStretch(state.vel * travel / thumbW) * gel
-                    val g = state.glow
-                    if (defaultSize && k == 0f && abs(s) < 1e-4f && (p == 0f || p == 1f) &&
-                        (g == null || g.intensity <= 0.01f) && MochiGraphics.softShadows
-                    ) {
-                        val atLeft = (p == 0f) != (layoutDirection == LayoutDirection.Rtl)
-                        val thumbRect = if (atLeft) staticGeom.thumbLeftRect else staticGeom.thumbRightRect
-                        val thumbG2 = if (atLeft) staticGeom.thumbLeftPath else staticGeom.thumbRightPath
-                        if (colors.thumbShadow.alpha > 0f) {
-                            drawMochiShadow(
-                                thumbRect,
-                                staticGeom.thumbR,
-                                restShadow,
-                                colors.thumbShadow,
-                                opaqueInterior = colors.thumb.alpha >= 1f,
+                        val p = state.pos
+                        val pc = p.coerceIn(0f, 1f)
+                        val track = lerp(colors.uncheckedTrack, colors.checkedTrack, pc)
+                        val defaultSize = size.width == staticGeom.trackW && size.height >= staticGeom.trackH
+                        if (defaultSize) {
+                            drawPath(staticGeom.trackPath, track)
+                        } else {
+                            drawG2Capsule(
+                                state.obtainTrackPath(),
+                                Rect(Offset.Zero, androidx.compose.ui.geometry.Size(size.width, staticGeom.trackH)),
+                                track,
                             )
                         }
-                        drawPath(thumbG2, colors.thumb)
-                        return@drawBehind
-                    }
-                    // 动画 / 按压态：按下放大到溢出轨道（偏宽），速度大时沿运动方向拉长
-                    val w = thumbW * lerp(1f, 1.22f, k) * (1f + abs(s))
-                    val h = thumbH * lerp(1f, 1.34f, k) * jellyCrossScale(abs(s))
-                    val cx = if (layoutDirection == LayoutDirection.Rtl) {
-                        size.width - inset - thumbW / 2f - p * travel
-                    } else {
-                        inset + thumbW / 2f + p * travel
-                    }
-                    val cy = staticGeom.trackH / 2f
-                    val rect = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawPillThumb(
-                        rect,
-                        colors.thumb,
-                        colors.thumbShadow,
-                        k,
-                        shadows,
-                        g,
-                        state.obtainThumbPath(),
-                    )
+                        // 拇指：静止且在两端时直接复用按密度共享的 G2 路径，滚动列表中零 G2 曲线重算
+                        val k = state.press
+                        val s = jellyStretch(state.vel * travel / thumbW) * gel
+                        val g = state.glow
+                        if (defaultSize && k == 0f && abs(s) < 1e-4f && (p == 0f || p == 1f) &&
+                            (g == null || g.intensity <= 0.01f) && MochiGraphics.softShadows
+                        ) {
+                            val atLeft = (p == 0f) != (layoutDirection == LayoutDirection.Rtl)
+                            val thumbRect = if (atLeft) staticGeom.thumbLeftRect else staticGeom.thumbRightRect
+                            val thumbG2 = if (atLeft) staticGeom.thumbLeftPath else staticGeom.thumbRightPath
+                            if (colors.thumbShadow.alpha > 0f) {
+                                drawMochiShadow(
+                                    thumbRect,
+                                    staticGeom.thumbR,
+                                    restShadow,
+                                    colors.thumbShadow,
+                                    opaqueInterior = colors.thumb.alpha >= 1f,
+                                )
+                            }
+                            drawPath(thumbG2, colors.thumb)
+                            return@drawBehind
+                        }
+                        // 动画 / 按压态：按下放大到溢出轨道（偏宽），速度大时沿运动方向拉长
+                        val w = thumbW * lerp(1f, 1.22f, k) * (1f + abs(s))
+                        val h = thumbH * lerp(1f, 1.34f, k) * jellyCrossScale(abs(s))
+                        val cx = if (layoutDirection == LayoutDirection.Rtl) {
+                            size.width - inset - thumbW / 2f - p * travel
+                        } else {
+                            inset + thumbW / 2f + p * travel
+                        }
+                        val cy = staticGeom.trackH / 2f
+                        val rect = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
+                        drawPillThumb(
+                            rect,
+                            colors.thumb,
+                            colors.thumbShadow,
+                            k,
+                            shadows,
+                            g,
+                            state.obtainThumbPath(),
+                        )
                     }
                 },
         )
