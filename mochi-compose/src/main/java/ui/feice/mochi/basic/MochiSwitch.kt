@@ -138,7 +138,7 @@ public fun MochiSwitch(
             modifier
                 .mochiConcentricOutline()
                 .size(64.dp, 28.dp)
-                // Let the pressed thumb draw outside the 28dp track bounds without changing layout size.
+                // Allow the pressed thumb to draw outside the track without changing layout size.
                 .graphicsLayer { clip = false }
                 // 不可用：整个开关作为一层淡掉（iOS 的做法）。只给轨道、拇指各自乘透明度时，轨道颜色会透过拇指，拇指发灰发蓝
                 .then(
@@ -228,59 +228,55 @@ public fun MochiSwitch(
                 )
                 .drawBehind {
                     val p = state.pos
-                        val pc = p.coerceIn(0f, 1f)
-                        val track = lerp(colors.uncheckedTrack, colors.checkedTrack, pc)
+                    val pc = p.coerceIn(0f, 1f)
+                    val track = lerp(colors.uncheckedTrack, colors.checkedTrack, pc)
                     val defaultSize = size.width == staticGeom.trackW && size.height == staticGeom.trackH
-                        if (defaultSize) {
-                            drawPath(staticGeom.trackPath, track)
-                        } else {
-                            drawG2Capsule(
-                                state.obtainTrackPath(),
-                                Rect(Offset.Zero, androidx.compose.ui.geometry.Size(size.width, staticGeom.trackH)),
-                                track,
+                    if (defaultSize) {
+                        drawPath(staticGeom.trackPath, track)
+                    } else {
+                        drawG2Capsule(state.obtainTrackPath(), Rect(Offset.Zero, size), track)
+                    }
+                    // 拇指：静止且在两端时直接复用按密度共享的 G2 路径，滚动列表中零 G2 曲线重算
+                    val k = state.press
+                    val s = jellyStretch(state.vel * travel / thumbW) * gel
+                    val g = state.glow
+                    if (defaultSize && k == 0f && abs(s) < 1e-4f && (p == 0f || p == 1f) &&
+                        (g == null || g.intensity <= 0.01f) && MochiGraphics.softShadows
+                    ) {
+                        val atLeft = (p == 0f) != (layoutDirection == LayoutDirection.Rtl)
+                        val thumbRect = if (atLeft) staticGeom.thumbLeftRect else staticGeom.thumbRightRect
+                        val thumbG2 = if (atLeft) staticGeom.thumbLeftPath else staticGeom.thumbRightPath
+                        if (colors.thumbShadow.alpha > 0f) {
+                            drawMochiShadow(
+                                thumbRect,
+                                staticGeom.thumbR,
+                                restShadow,
+                                colors.thumbShadow,
+                                opaqueInterior = colors.thumb.alpha >= 1f,
                             )
                         }
-                        // 拇指：静止且在两端时直接复用按密度共享的 G2 路径，滚动列表中零 G2 曲线重算
-                        val k = state.press
-                        val s = jellyStretch(state.vel * travel / thumbW) * gel
-                        val g = state.glow
-                        if (defaultSize && k == 0f && abs(s) < 1e-4f && (p == 0f || p == 1f) &&
-                            (g == null || g.intensity <= 0.01f) && MochiGraphics.softShadows
-                        ) {
-                            val atLeft = (p == 0f) != (layoutDirection == LayoutDirection.Rtl)
-                            val thumbRect = if (atLeft) staticGeom.thumbLeftRect else staticGeom.thumbRightRect
-                            val thumbG2 = if (atLeft) staticGeom.thumbLeftPath else staticGeom.thumbRightPath
-                            if (colors.thumbShadow.alpha > 0f) {
-                                drawMochiShadow(
-                                    thumbRect,
-                                    staticGeom.thumbR,
-                                    restShadow,
-                                    colors.thumbShadow,
-                                    opaqueInterior = colors.thumb.alpha >= 1f,
-                                )
-                            }
-                            drawPath(thumbG2, colors.thumb)
-                            return@drawBehind
-                        }
-                        // 动画 / 按压态：按下放大到溢出轨道（偏宽），速度大时沿运动方向拉长
-                        val w = thumbW * lerp(1f, 1.22f, k) * (1f + abs(s))
-                        val h = thumbH * lerp(1f, 1.34f, k) * jellyCrossScale(abs(s))
-                        val cx = if (layoutDirection == LayoutDirection.Rtl) {
-                            size.width - inset - thumbW / 2f - p * travel
-                        } else {
-                            inset + thumbW / 2f + p * travel
-                        }
+                        drawPath(thumbG2, colors.thumb)
+                        return@drawBehind
+                    }
+                    // 动画 / 按压态：按下放大到溢出轨道（偏宽），速度大时沿运动方向拉长
+                    val w = thumbW * lerp(1f, 1.22f, k) * (1f + abs(s))
+                    val h = thumbH * lerp(1f, 1.34f, k) * jellyCrossScale(abs(s))
+                    val cx = if (layoutDirection == LayoutDirection.Rtl) {
+                        size.width - inset - thumbW / 2f - p * travel
+                    } else {
+                        inset + thumbW / 2f + p * travel
+                    }
                     val cy = size.height / 2f
-                        val rect = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                        drawPillThumb(
-                            rect,
-                            colors.thumb,
-                            colors.thumbShadow,
-                            k,
-                            shadows,
-                            g,
-                            state.obtainThumbPath(),
-                        )
+                    val rect = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
+                    drawPillThumb(
+                        rect,
+                        colors.thumb,
+                        colors.thumbShadow,
+                        k,
+                        shadows,
+                        g,
+                        state.obtainThumbPath(),
+                    )
                 },
         )
     }
